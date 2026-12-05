@@ -35,6 +35,14 @@ does not change application 1.0.0 or schema 1.0.
   to the 40 content files. The original proposed documentation selection included
   a post-build document absent at the pinned revision, so guides cannot be copied
   into that checkout.
+- Appliance-local application/runtime/incoming paths are respectively
+  `/opt/radware/storage/scripts/ccv-core`,
+  `/opt/radware/storage/scripts/ccv-runtime/core` and
+  `/opt/radware/storage/scripts/ccv-core-incoming`. External examples use
+  administrator-selected `DEPLOY_ROOT` (recommended `/opt/ccv-core`) with
+  `app/`, `runtime/core/`, `ccv-core-incoming/` and `distribution/`.
+  Existing `CCV_CORE_DATA_DIR` selects runtime; incoming is always the
+  fixed sibling of the application directory. No installer change is required.
 - A raw 40-file extraction without Git metadata is **not** an installable package.
   Shallow partial/sparse Git was validated locally; actual Linux/Docker host
   preflight and external connectivity still require the destination environment.

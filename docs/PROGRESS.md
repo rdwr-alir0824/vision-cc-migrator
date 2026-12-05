@@ -54,6 +54,84 @@ The preparation-state record below is preserved as historical evidence.
   unimplemented; original README EOF and historical PROGRESS blank-line edits
   remain preserved, with no staging, commit or push.
 
+### TEAM-CLOSE-003 - Final housekeeping and private distribution disposition
+
+- Objective/priority: P1; close the approved deployment path documentation and
+  record the owner-confirmed appliance-local preflight without changing v1.0.0.
+- Approval/dependencies: owner authorized documentation commit/normal push and
+  supplementary publication only with restricted internal access. After the
+  repository was confirmed public, the owner selected leaving the public release
+  unchanged and using a separately approved private internal channel.
+- Files affected: the seven TEAM-PATHS-001 documentation files plus
+  RELEASE_DISTRIBUTION.md. Original README EOF and historical RecoveryLedger
+  blank-line edits remain excluded from the documentation commit.
+- Preflight evidence: owner confirms successful manual Linux read-only installer
+  preflight on Cyber Controller 10.15.0.2 using isolated staging and
+  `./install.sh --check`. No execution transcript, measured exit code, duration
+  or log checksum was supplied; none is invented or independently verified.
+  This is appliance-local evidence, not external-server qualification or a
+  Linux extraction certification of the supplementary ZIP.
+- Distribution evidence: the approved 219,373-byte supplementary ZIP matches
+  SHA-256 `07987bac300c0ee24ffa6aeb5f501a6b68236934cdde8cfc8e57eaec24cec803`;
+  both entries in its independent checksum manifest match their local files.
+  The archive, inventory sidecar and manifest remain unchanged preparation
+  snapshots; this record supplies the subsequent owner-confirmed result.
+- Access disposition/blocker: GitHub reports public repository visibility.
+  Release assets inherit repository access and cannot individually be restricted.
+  No supplementary upload, permission change or historical remediation is made.
+  Existing history/original assets retain the previously reported lab identifier;
+  current-file redaction and the curated kit do not erase public historical copies.
+  No sensitive values are reproduced here.
+- Implementation/verification: path documentation and local kit verification
+  are complete; the owner-reported appliance preflight is accepted with the
+  evidence boundary above. Commit/remote references are reported separately.
+  All twelve original release assets, the official tag, functional checkpoint,
+  frozen source and image remain preserved; no regression, Docker or live
+  migration operation is performed.
+- Next action: owner supplies an approved access-controlled internal destination
+  before supplementary transfer and post-transfer checksum verification.
+  Distribution closure remains blocked only on that destination. External-server
+  installation and live connectivity qualification remain deferred.
+
+### TEAM-PATHS-001 - Deployment path standardization - 2026-12-05
+
+- Objective/priority: P1; correct appliance paths and distinguish configurable
+  external defaults without changing application or installer behavior.
+- Approval/dependencies: owner specified the established appliance root and
+  existing application path; authorized documentation corrections and
+  supplementary archive regeneration only when needed.
+- Files affected: README.md, TEAM_INSTALLATION.md, TEAM_OPERATIONS.md,
+  TEAM_RELEASE_SCOPE.md, INSTALLATION.md, OPERATIONS.md and this record.
+  Outside Git, linux-preflight.sh changes only the first PROTECTED path from
+  ccv-core-v100 to ccv-core; UTF-8 without BOM/LF format is retained.
+- Implemented conventions: appliance root /opt/radware/storage/scripts,
+  application ccv-core, runtime ccv-runtime/core and incoming ccv-core-incoming.
+  External examples use administrator-selected DEPLOY_ROOT (recommended
+  /opt/ccv-core) with app, runtime/core, ccv-core-incoming and distribution.
+  DEPLOY_ROOT is an example shell variable, not a new application environment
+  variable; existing CCV_CORE_DATA_DIR selects runtime.
+- Compatibility evidence: both unchanged scripts derive incoming from the
+  actual application directory's parent. Three local path-expression cases
+  (appliance, external default and alternative) resolve the expected paths.
+  Whole clean Git-checkout relocation passes three layout cases; the portable
+  app payload can move to appliance ccv-core without editing/deleting tracked
+  files. Operator guides remain outside the checkout.
+- Distribution correction: prior team guides incorrectly shared a nested
+  appliance layout and fixed external root, so a revised review ZIP was required.
+  New archive is 219,373 bytes, SHA-256
+  `07987bac300c0ee24ffa6aeb5f501a6b68236934cdde8cfc8e57eaec24cec803`,
+  under the separate team-kit-paths-review release directory with its own
+  inventory/manifest. Prior ZIP/checksums and twelve original assets are unchanged.
+- Focused validation: 40 content/20 metadata hashes, exact frozen source,
+  ZIP CRC/executable modes/empty refs, 13 links and 18 team Bash blocks pass;
+  updated general-guide blocks and standalone preflight also parse.
+  Known identifier remains absent from revised content/stored Git objects.
+- Status/limitations: documentation and packaging implemented, unstaged and
+  uncommitted; original unrelated EOF/RecoveryLedger edits remain preserved.
+  No source, image, tag, regression or live migration change. Appliance-local
+  Linux preflight still awaits manual execution and is not external-server
+  qualification. Publication remains held for evidence and owner approval.
+
 ### TEAM-DEPLOY-002 - Final team kit closure - 2026-12-05
 
 - Objective/priority: P1; close approved internal team deployment housekeeping,

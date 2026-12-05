@@ -8,23 +8,31 @@ Use the installed `app/ccv-core.sh`, not `master.py`, `ccv.sh`, a bare
 
 ## Session startup
 
-Choose the root used during installation:
+Choose the layout used during installation. These are example shell variables,
+not new application environment variables:
 
 ```bash
 # Appliance-local:
-ROOT=/opt/radware/storage/scripts/ccv-core-team-v1
+DEPLOY_ROOT=/opt/radware/storage/scripts
+APP_DIR="$DEPLOY_ROOT/ccv-core"
+DATA_DIR="$DEPLOY_ROOT/ccv-runtime/core"
+INCOMING_DIR="$DEPLOY_ROOT/ccv-core-incoming"
 ```
 
 ```bash
 # Optional external host:
-ROOT=/opt/ccv-core
+# Recommended default; substitute the administrator-selected root if different.
+DEPLOY_ROOT=/opt/ccv-core
+APP_DIR="$DEPLOY_ROOT/app"
+DATA_DIR="$DEPLOY_ROOT/runtime/core"
+INCOMING_DIR="$DEPLOY_ROOT/ccv-core-incoming"
 ```
 
 ```bash
 set -euo pipefail
 umask 077
-cd -- "$ROOT/app"
-export CCV_CORE_DATA_DIR="$ROOT/runtime/core"
+cd -- "$APP_DIR"
+export CCV_CORE_DATA_DIR="$DATA_DIR"
 export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
 ./ccv-core.sh --offline
 ```
@@ -74,9 +82,12 @@ overwrite outputs, or treat an incomplete result as success.
 
 ## Incoming files and backups
 
-Keep all operational data outside `app/` and outside Git. The protected incoming
-directory is `$ROOT/ccv-core-incoming`, root:root/mode 700. Runtime data is
-`$ROOT/runtime/core`, 10001:10001/mode 700.
+Keep all operational data outside `APP_DIR` and outside Git. The protected
+incoming directory is `INCOMING_DIR`, root:root/mode 700, resolved by the
+launcher as `$(dirname "$APP_DIR")/ccv-core-incoming`. Runtime data is
+`DATA_DIR`, 10001:10001/mode 700, selected through `CCV_CORE_DATA_DIR`.
+External `DEPLOY_ROOT` is administrator-selectable; `/opt/ccv-core` is only
+the recommended default.
 
 Transfer an explicitly selected JSON or INI file into incoming using an approved
 encrypted channel. Do not overwrite an existing file. As authorized administrator,
@@ -84,11 +95,11 @@ prepare a controlled runtime copy using a basename, not a path:
 
 ```bash
 # Illustrative filename only; substitute the actual approved uploaded file.
-test -f "$ROOT/ccv-core-incoming/migration-input.json"
-test ! -L "$ROOT/ccv-core-incoming/migration-input.json"
-chown 0:0 -- "$ROOT/ccv-core-incoming/migration-input.json"
-chmod 600 -- "$ROOT/ccv-core-incoming/migration-input.json"
-cd -- "$ROOT/app"
+test -f "$INCOMING_DIR/migration-input.json"
+test ! -L "$INCOMING_DIR/migration-input.json"
+chown 0:0 -- "$INCOMING_DIR/migration-input.json"
+chmod 600 -- "$INCOMING_DIR/migration-input.json"
+cd -- "$APP_DIR"
 ./ccv-core.sh --prepare-file migration-input.json
 ```
 

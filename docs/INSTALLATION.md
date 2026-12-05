@@ -78,7 +78,7 @@ INCOMING=/opt/radware/storage/scripts/ccv-core-incoming
 cd "$INCOMING"
 sha256sum -c ccv-core-1.0.0-source.SHA256SUMS
 RELEASE_REV="$(cat ccv-core-1.0.0-revision.txt)"
-APP=/opt/radware/storage/scripts/ccv-core-v100
+APP=/opt/radware/storage/scripts/ccv-core
 test ! -e "$APP"
 git clone --no-checkout "$INCOMING/ccv-core-1.0.0-source.bundle" "$APP"
 cd "$APP"
@@ -192,7 +192,9 @@ No application/installer change is required for the paths below.
 | Dockerfile | Core is Linux image code plus `/data` workdir; no appliance-only runtime path or service dependency. Runtime UID/GID 10001:10001. |
 | Compose core | Supports image/data settings; network mode fixed to none, so offline only as supplied. No CA bind in supplied core service. Use native launcher for live mode; do not use historical source/destination experimental services as substitutes. |
 
-Use the proposed layout with **one required naming adjustment**:
+Use the recommended external layout below. `/opt/ccv-core` is a default, not a
+mandatory Radware-specific path; an administrator may select another approved
+absolute deployment root. The fixed incoming basename remains required:
 
 ```text
 /opt/ccv-core/                    root:root 700
@@ -202,18 +204,26 @@ Use the proposed layout with **one required naming adjustment**:
   distribution/                 root:root 700, image archive/manifests
 ```
 
-Literal `/opt/ccv-core/incoming/` is not configurable through the existing
+Literal `<DEPLOY_ROOT>/incoming/` is not configurable through the existing
 installer/launcher. Do not use a symlink (incoming checks reject it). Supporting
 that exact name would require a separately approved script change; none is made.
-The default runtime would be `/opt/ccv-core/ccv-runtime/core`; the supported
-override below selects `/opt/ccv-core/runtime/core` without changing defaults.
+The launcher's default runtime would be `<DEPLOY_ROOT>/ccv-runtime/core`; the
+supported override below selects `<DEPLOY_ROOT>/runtime/core` without changing
+installer or launcher defaults.
 
 ### 1. Prepare a new host directory and pinned source
 
 Run on the separately approved external host as root, not on an appliance.
-This intentionally stops if `/opt/ccv-core` exists; inspect/reconcile an existing
+This intentionally stops if the selected deployment root exists; inspect/reconcile an existing
 installation rather than overwriting it. These are instructions, not executed
 external qualification. No source bundle/WinSCP source upload is required.
+Choose the root once per SSH session and use it consistently in the blocks below.
+`DEPLOY_ROOT` is a shell variable, not a new application environment setting:
+
+```bash
+DEPLOY_ROOT=/opt/ccv-core
+# An administrator may substitute another approved absolute deployment root.
+```
 
 ```bash
 (
@@ -222,10 +232,10 @@ umask 077
 test "$(id -u)" = 0
 test "$(uname -s)" = Linux
 test "$(uname -m)" = x86_64
-test ! -e /opt/ccv-core
-test ! -L /opt/ccv-core
-mkdir -m 700 /opt/ccv-core
-cd /opt/ccv-core
+test ! -e "$DEPLOY_ROOT"
+test ! -L "$DEPLOY_ROOT"
+mkdir -m 700 -- "$DEPLOY_ROOT"
+cd -- "$DEPLOY_ROOT"
 mkdir -m 700 runtime ccv-core-incoming distribution
 mkdir -m 700 runtime/core
 chown 10001:10001 runtime/core
@@ -247,7 +257,7 @@ Do not check out documentation HEAD in the deployment directory.
 Using approved SSH/SFTP, place the existing distributed
 `ccv-core-1.0.0.tar`, `ccv-core-1.0.0-provenance.json`,
 `ccv-core-1.0.0-revision.txt` and `ccv-core-1.0.0-image.SHA256SUMS`
-in `/opt/ccv-core/distribution/` as root-owned mode-600 regular files.
+in `$DEPLOY_ROOT/distribution/` as root-owned mode-600 regular files.
 If the approved manifest lists different evidence filenames, transfer those
 exact files too. Obtain the expected archive SHA-256/manifest through a trusted
 owner channel. An adjacent untrusted manifest or the image ID alone is not an
@@ -264,7 +274,7 @@ set -euo pipefail
 umask 077
 unset DOCKER_CONTEXT
 export DOCKER_HOST=unix:///var/run/docker.sock
-cd /opt/ccv-core/distribution
+cd -- "$DEPLOY_ROOT/distribution"
 sha256sum -c ccv-core-1.0.0-image.SHA256SUMS
 EXPECTED=sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e
 if docker image inspect ccv-core:1.0.0 >/dev/null 2>&1; then
@@ -281,8 +291,8 @@ test "$(docker image inspect ccv-core:1.0.0 \
 test "$(docker image inspect ccv-core:1.0.0 \
   --format '{{.Os}} {{.Architecture}} {{.Config.User}} {{json .Config.Entrypoint}}')" \
   = 'linux amd64 10001:10001 ["python","-m","cc_vision_import.ccv"]'
-cd /opt/ccv-core/app
-export CCV_CORE_DATA_DIR=/opt/ccv-core/runtime/core
+cd -- "$DEPLOY_ROOT/app"
+export CCV_CORE_DATA_DIR="$DEPLOY_ROOT/runtime/core"
 ./install.sh --check
 # Verified image is already present: installer reuses it, without a build/pull.
 ./install.sh
@@ -299,9 +309,9 @@ not certify external API connectivity or migration compatibility.
 Run each launch from an actual SSH TTY, not through an output pipe.
 
 ```bash
-cd /opt/ccv-core/app
+cd -- "$DEPLOY_ROOT/app"
 export CCV_CORE_IMAGE=ccv-core:1.0.0
-export CCV_CORE_DATA_DIR=/opt/ccv-core/runtime/core
+export CCV_CORE_DATA_DIR="$DEPLOY_ROOT/runtime/core"
 export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
 ./ccv-core.sh --offline
 ```

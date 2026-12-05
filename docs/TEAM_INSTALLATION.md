@@ -26,28 +26,42 @@ use privileged containers, disable firewalls or disable TLS verification.
 Offline startup uses `--network none`; normal live startup uses Docker bridge.
 Restrict live egress to authorized management APIs and necessary DNS.
 
-Choose **one** root in an authorized Bash SSH session:
+Choose **one** layout in an authorized Bash SSH session. `DEPLOY_ROOT` and the
+derived paths below are shell variables for these examples, not new application
+environment variables.
 
 ```bash
-# A: appliance-local; a new dedicated path, not the existing installation.
-ROOT=/opt/radware/storage/scripts/ccv-core-team-v1
+# A: established appliance-local layout on Vision or Cyber Controller.
+DEPLOY_ROOT=/opt/radware/storage/scripts
+APP_DIR="$DEPLOY_ROOT/ccv-core"
+DATA_DIR="$DEPLOY_ROOT/ccv-runtime/core"
+INCOMING_DIR="$DEPLOY_ROOT/ccv-core-incoming"
+DISTRIBUTION_DIR="$DEPLOY_ROOT/ccv-core-distribution"
 ```
 
 ```bash
-# B: optional external utility server; proposed external-host path.
-ROOT=/opt/ccv-core
+# B: external host; choose another approved absolute root if required.
+DEPLOY_ROOT=/opt/ccv-core
+APP_DIR="$DEPLOY_ROOT/app"
+DATA_DIR="$DEPLOY_ROOT/runtime/core"
+INCOMING_DIR="$DEPLOY_ROOT/ccv-core-incoming"
+DISTRIBUTION_DIR="$DEPLOY_ROOT/distribution"
 ```
 
-The external model requires no CCV Core installation on either controller.
+The external default is recommended, not mandatory or Radware-specific.
+An administrator may substitute an approved absolute `DEPLOY_ROOT`, preserving
+this relative layout. The external model requires no CCV Core installation on either controller.
 Ubuntu 22.04/24.04 LTS are candidate hosts, not qualified external platforms.
 The installer has no Radware storage-prefix dependency, but its Linux, rootful
 Docker, protected ownership and clean-Git requirements still apply.
 
-## 1. Prepare a new installation root
+## 1. Prepare only new application/data locations
 
-Do not reuse or overwrite existing runtime directories, qualified images,
-historical packages or an existing application checkout. Stop if the selected
-root already exists; an administrator must choose a separate path.
+The appliance deployment root normally already exists; do not change its
+ownership or permissions. These steps are for a new installation only. Stop if
+the application, data, incoming or distribution location already exists; do not
+overwrite or relocate the installed instance or historical packages. Use section
+5 for the separately authorized isolated appliance preflight instead.
 
 ```bash
 set -euo pipefail
@@ -55,10 +69,20 @@ umask 077
 test "$EUID" -eq 0
 test "$(uname -s)" = Linux
 test "$(uname -m)" = x86_64
-test ! -e "$ROOT"
-test ! -L "$ROOT"
-mkdir -m 700 -- "$ROOT"
-cd -- "$ROOT"
+test "$DEPLOY_ROOT" = "$(realpath -m -- "$DEPLOY_ROOT")"
+test ! -L "$DEPLOY_ROOT"
+if [[ ! -e "$DEPLOY_ROOT" ]]; then
+  mkdir -m 700 -- "$DEPLOY_ROOT"
+fi
+test -d "$DEPLOY_ROOT"
+test "$(stat -c '%u' "$DEPLOY_ROOT")" = 0
+parent_mode="$(stat -c '%a' "$DEPLOY_ROOT")"
+test "$((8#$parent_mode & 022))" -eq 0
+for path in "$APP_DIR" "$DATA_DIR" "$INCOMING_DIR" "$DISTRIBUTION_DIR"; do
+  test ! -e "$path"
+  test ! -L "$path"
+done
+cd -- "$DEPLOY_ROOT"
 ```
 
 ## 2. Obtain application files: choose one method
@@ -72,10 +96,10 @@ Linux/Docker/storage preflight was not executed locally.
 
 ```bash
 git clone --depth 1 --filter=blob:none --no-checkout --branch v1.0.0 \
-  https://github.com/rdwr-alir0824/vision-cc-migrator.git "$ROOT/app"
-git -C "$ROOT/app" config core.autocrlf false
-git -C "$ROOT/app" config core.eol lf
-git -C "$ROOT/app" sparse-checkout set --no-cone --stdin <<'CCV_CORE_FILES'
+  https://github.com/rdwr-alir0824/vision-cc-migrator.git "$APP_DIR"
+git -C "$APP_DIR" config core.autocrlf false
+git -C "$APP_DIR" config core.eol lf
+git -C "$APP_DIR" sparse-checkout set --no-cone --stdin <<'CCV_CORE_FILES'
 /.dockerignore
 /.gitattributes
 /Dockerfile
@@ -113,21 +137,21 @@ git -C "$ROOT/app" sparse-checkout set --no-cone --stdin <<'CCV_CORE_FILES'
 /src/cc_vision_import/tls_policy.py
 /src/cc_vision_import/transport.py
 CCV_CORE_FILES
-git -C "$ROOT/app" checkout --detach 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
+git -C "$APP_DIR" checkout --detach 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
 ```
 
 Git may emit an annotated-tag clone warning; the command's successful exit and
 the explicit tag/HEAD checks below establish identity. Stop on command failure.
 If the host cannot support sparse checkout, use a **full pinned checkout** in a
-new dedicated root instead; never manually delete tracked files to imitate it:
+new application location instead; never manually delete tracked files to imitate it:
 
 ```bash
-# Alternative to the entire minimal-checkout block; app must not exist.
+# Alternative to the entire minimal-checkout block; APP_DIR must not exist.
 git clone --depth 1 --no-checkout --branch v1.0.0 \
-  https://github.com/rdwr-alir0824/vision-cc-migrator.git "$ROOT/app"
-git -C "$ROOT/app" config core.autocrlf false
-git -C "$ROOT/app" config core.eol lf
-git -C "$ROOT/app" checkout --detach 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
+  https://github.com/rdwr-alir0824/vision-cc-migrator.git "$APP_DIR"
+git -C "$APP_DIR" config core.autocrlf false
+git -C "$APP_DIR" config core.eol lf
+git -C "$APP_DIR" checkout --detach 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
 ```
 
 The full checkout exposes historical documentation. Review its audience and
@@ -151,25 +175,38 @@ before trusting it:
 STAGING=/root/ccv-core-downloads
 cd -- "$STAGING"
 sha256sum -c ccv-core-1.0.0-team-kit.SHA256SUMS
-unzip -q ccv-core-1.0.0-team-kit.zip -d "$ROOT"
+test ! -e "$APP_DIR"
+DOC_DIR="$DEPLOY_ROOT/ccv-core-team-docs"
+test ! -e "$DOC_DIR"
+test ! -L "$DOC_DIR"
+KIT_STAGE="$(mktemp -d "$DEPLOY_ROOT/ccv-core-kit-stage-XXXXXXXX")"
+unzip -q ccv-core-1.0.0-team-kit.zip -d "$KIT_STAGE"
+mv -- "$KIT_STAGE/app" "$APP_DIR"
+mkdir -m 700 -- "$DOC_DIR"
+mv -- "$KIT_STAGE/README.md" "$KIT_STAGE/docs" "$DOC_DIR/"
+rmdir -- "$KIT_STAGE"
 ```
 
-The kit has 36 application/support files plus four operator guides outside `app/`,
-and necessary shallow/partial Git metadata. Do not expand the sparse checkout
+The archive retains its portable `app/` payload. Moving the whole clean Git
+checkout to `APP_DIR` selects appliance basename `ccv-core` or external basename
+`app` without deleting or editing tracked files. Four guides remain outside
+the checkout in `DOC_DIR`; necessary shallow/partial Git metadata accompanies
+the 36 application/support files. Do not expand the sparse checkout
 offline: omitted blobs are intentionally absent and may require GitHub access.
 
 ### Verify either checkout
 
 ```bash
 SOURCE_REVISION=2a7d0da9389311dec8d8934991cd8a6dcb14afb6
-test "$(git -C "$ROOT/app" rev-parse HEAD)" = "$SOURCE_REVISION"
-test "$(git -C "$ROOT/app" rev-parse 'v1.0.0^{commit}')" = "$SOURCE_REVISION"
-test -z "$(git -C "$ROOT/app" status --porcelain)"
-test -f "$ROOT/app/Dockerfile"
-test -x "$ROOT/app/ccv-core.sh"
+test "$(git -C "$APP_DIR" rev-parse HEAD)" = "$SOURCE_REVISION"
+test "$(git -C "$APP_DIR" rev-parse 'v1.0.0^{commit}')" = "$SOURCE_REVISION"
+test -z "$(git -C "$APP_DIR" status --porcelain)"
+test -f "$APP_DIR/Dockerfile"
+test -x "$APP_DIR/ccv-core.sh"
 ```
 
-Do not copy current guides into `app/`, update its HEAD, or use a dirty checkout.
+Do not copy current guides into the application checkout, update its HEAD,
+or use a dirty checkout.
 Compose, historical entrypoints, tests and engineering trackers are not needed
 for this launcher workflow; they remain in the maintenance repository.
 
@@ -183,18 +220,18 @@ download only these four existing assets for installation:
 - `ccv-core-1.0.0-revision.txt`
 - `ccv-core-1.0.0-image.SHA256SUMS`
 
-Create `$ROOT/distribution` root-owned/mode 700 and transfer these files into it
+Create `DISTRIBUTION_DIR` root-owned/mode 700 and transfer these files into it
 using an approved protected channel. No migration data belongs in distribution.
 Checksum verification does not independently establish publisher authenticity.
 
 ```bash
-mkdir -m 700 -- "$ROOT/distribution"
+mkdir -m 700 -- "$DISTRIBUTION_DIR"
 ```
 
 After transferring the four files:
 
 ```bash
-cd -- "$ROOT/distribution"
+cd -- "$DISTRIBUTION_DIR"
 sha256sum -c ccv-core-1.0.0-image.SHA256SUMS
 printf '%s\n' \
   '76f31d260e23f9e85ab3fd85c46fd53ebaf447a0d5020d335d2551f6c284c059  ccv-core-1.0.0.tar' \
@@ -226,20 +263,28 @@ The base-image check verifies the recorded label, not reconstructed ancestry.
 
 ## 4. Protected storage, preflight and startup
 
-The custom data directory must preexist. Incoming is the fixed sibling
-`ccv-core-incoming`, not a configurable `incoming/` alias.
+The custom data directory must preexist. Export `CCV_CORE_DATA_DIR` for both
+models; it selects external `runtime/core` rather than the launcher's default
+`ccv-runtime/core`. Incoming always resolves to
+`$(dirname "$APP_DIR")/ccv-core-incoming`, which is `INCOMING_DIR` in both layouts.
+There is no incoming-directory environment override or supported `incoming/` alias.
 
 ```bash
-mkdir -m 700 -- "$ROOT/runtime"
-mkdir -m 700 -- "$ROOT/runtime/core"
-chown 10001:10001 -- "$ROOT/runtime/core"
-mkdir -m 700 -- "$ROOT/ccv-core-incoming"
-test "$(stat -c '%u:%g:%a' "$ROOT")" = 0:0:700
-test "$(stat -c '%u:%g:%a' "$ROOT/runtime/core")" = 10001:10001:700
-test "$(stat -c '%u:%g:%a' "$ROOT/ccv-core-incoming")" = 0:0:700
-export CCV_CORE_DATA_DIR="$ROOT/runtime/core"
+DATA_PARENT="$(dirname "$DATA_DIR")"
+test ! -L "$DATA_PARENT"
+if [[ ! -e "$DATA_PARENT" ]]; then
+  mkdir -m 700 -- "$DATA_PARENT"
+fi
+test "$(stat -c '%u:%g:%a' "$DATA_PARENT")" = 0:0:700
+mkdir -m 700 -- "$DATA_DIR"
+chown 10001:10001 -- "$DATA_DIR"
+mkdir -m 700 -- "$INCOMING_DIR"
+test "$(stat -c '%u:%g:%a' "$DATA_DIR")" = 10001:10001:700
+test "$(stat -c '%u:%g:%a' "$INCOMING_DIR")" = 0:0:700
+test "$(dirname "$APP_DIR")/ccv-core-incoming" = "$INCOMING_DIR"
+export CCV_CORE_DATA_DIR="$DATA_DIR"
 export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
-cd -- "$ROOT/app"
+cd -- "$APP_DIR"
 test "$(docker image inspect ccv-core:1.0.0 --format '{{.Id}}')" = "$EXPECTED_IMAGE_ID"
 ./install.sh --check
 # Only after preflight passes and the same approved image remains loaded:
@@ -255,8 +300,8 @@ between these steps, stop rather than allow its source-build fallback.
 For an authorized live session:
 
 ```bash
-cd -- "$ROOT/app"
-export CCV_CORE_DATA_DIR="$ROOT/runtime/core"
+cd -- "$APP_DIR"
+export CCV_CORE_DATA_DIR="$DATA_DIR"
 export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
 ./ccv-core.sh
 ```
@@ -273,6 +318,14 @@ The owner separately authorized isolated staging and `./install.sh --check` on
 the available Cyber Controller 10.15.0.2, through an existing administrative SSH
 session. The workstation cannot reach that host directly, so execution and its
 result remain pending owner-supplied evidence.
+
+The existing appliance application is
+`/opt/radware/storage/scripts/ccv-core`; protected runtime and incoming paths
+are `/opt/radware/storage/scripts/ccv-runtime/core` and
+`/opt/radware/storage/scripts/ccv-core-incoming`. The separately saved
+`linux-preflight.sh` uses those paths in its PROTECTED array. The temporary
+ROOT below is an isolated validation location, not a new deployment convention.
+An appliance-local pass does not qualify an external server.
 
 The block below stages the same exact 36-file application selection from GitHub,
 using the frozen Dockerfile to generate its core COPY list. It does not install,

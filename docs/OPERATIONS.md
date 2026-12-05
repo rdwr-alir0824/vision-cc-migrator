@@ -178,9 +178,11 @@ from the container, not just from the server's shell.
 In each SSH session:
 
 ```bash
-cd /opt/ccv-core/app
+DEPLOY_ROOT=/opt/ccv-core
+# Use the administrator-selected root if different from this recommended default.
+cd -- "$DEPLOY_ROOT/app"
 export CCV_CORE_IMAGE=ccv-core:1.0.0
-export CCV_CORE_DATA_DIR=/opt/ccv-core/runtime/core
+export CCV_CORE_DATA_DIR="$DEPLOY_ROOT/runtime/core"
 export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
 ```
 
@@ -212,8 +214,11 @@ disable a firewall, use privileged mode or select unverified TLS to solve routin
 
 ### Incoming files and transfer
 
-The existing preparation command reads only `/opt/ccv-core/ccv-core-incoming/`;
-`/opt/ccv-core/incoming/` is not a supported override. Approved SSH/SFTP uploads
+The existing preparation command resolves incoming storage as
+`<parent-of-app>/ccv-core-incoming`. With external `app/` below the selected
+`DEPLOY_ROOT`, this is `$DEPLOY_ROOT/ccv-core-incoming`; `/opt/ccv-core` is the
+recommended default only. `$DEPLOY_ROOT/incoming` is not a supported basename
+override. Approved SSH/SFTP uploads
 must be root-owned regular non-symlink files with one hard link and mode 600.
 Use safe `.json`/`.ini` filenames without directory components. For example,
 after an authorized upload of the synthetic-named file below and trusted hash

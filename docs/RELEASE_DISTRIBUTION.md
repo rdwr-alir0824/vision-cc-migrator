@@ -11,6 +11,49 @@ the approved a97 documentation snapshot.
 No image rebuild, application change, regression or migration qualification was
 performed during this verification.
 
+## Supplementary team kit housekeeping
+
+The owner confirms successful manual appliance-local Linux read-only installer
+preflight on Cyber Controller 10.15.0.2 using a separate isolated directory and
+`./install.sh --check`. No execution transcript, measured exit code, duration or
+log checksum was supplied. This is owner-confirmed evidence, not independently
+observed execution, external-server qualification or Linux ZIP-extraction
+certification.
+
+The approved supplementary archive is `ccv-core-1.0.0-team-kit.zip`, 219,373
+bytes, SHA-256
+`07987bac300c0ee24ffa6aeb5f501a6b68236934cdde8cfc8e57eaec24cec803`.
+Both entries of its independent `ccv-core-1.0.0-team-kit.SHA256SUMS` match the
+archive and `ccv-core-1.0.0-team-kit.metadata.json` inventory sidecar. The approved
+archive, guides, inventory and manifest retain their preparation-state wording;
+this subsequent record supplies the owner-confirmed preflight result without
+regenerating or replacing those files.
+
+Publication access checks report that the existing repository and release are
+public. Individual GitHub release assets cannot be restricted independently.
+The owner therefore selected leaving the public release unchanged and
+distributing the supplementary kit through a separately approved private
+internal channel. No private destination has been supplied: no supplementary
+upload or transfer is performed, and published supplementary checksum
+verification remains pending. No permissions, original assets or history are
+changed. Previously reported historical lab references remain in existing
+history/original assets; current-file redaction does not erase those copies.
+
+For internal distribution, transfer only the ZIP, its independent manifest and
+the inventory sidecar through the owner-approved access-controlled channel.
+Recipients obtain the expected ZIP checksum through a trusted owner channel,
+then run `sha256sum -c ccv-core-1.0.0-team-kit.SHA256SUMS` with all three files in
+one directory before following the included team installation guide.
+The kit supplements application 1.0.0/schema 1.0 and the original built revision,
+not a new release. All twelve original release assets remain unchanged.
+
+Standard appliance application path: `/opt/radware/storage/scripts/ccv-core`.
+External default application path: `/opt/ccv-core/app`, under an
+administrator-configurable `DEPLOY_ROOT`. External-server installation and live
+connectivity qualification remain deferred. See the
+[housekeeping checkpoint](PROGRESS.md#team-close-003---final-housekeeping-and-private-distribution-disposition)
+for the final evidence boundary and remaining distribution dependency.
+
 ## Immutable identities
 
 | Item | Value |

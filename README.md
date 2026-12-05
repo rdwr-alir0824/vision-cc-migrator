@@ -17,6 +17,13 @@ APSolute Vision and Cyber Controller. It runs as an interactive Docker utility.
 Appliance-local installation has retained qualification evidence. External
 installation and live connectivity are **not yet qualified**.
 
+Appliance-local paths are `/opt/radware/storage/scripts/ccv-core`,
+`/opt/radware/storage/scripts/ccv-runtime/core` and
+`/opt/radware/storage/scripts/ccv-core-incoming`.
+External examples use an administrator-selected `DEPLOY_ROOT`, recommended
+default `/opt/ccv-core`, with `app/`, `runtime/core/`, `ccv-core-incoming/` and
+`distribution/` beneath it. This external default is not a hardcoded requirement.
+
 ## Install and start
 
 1. Follow [team installation](docs/TEAM_INSTALLATION.md): obtain the published
